@@ -1,0 +1,9 @@
+{
+  "style": "compact",
+  "mode": "normal",
+  "thinking": false,
+  "working": false,
+  "tools": ["read", "bash", "grep", "find", "ls"],
+  "auto_compact": { "read": true, "bash": true, "grep": true, "find": true, "ls": true },
+  "custom_tools": false
+}

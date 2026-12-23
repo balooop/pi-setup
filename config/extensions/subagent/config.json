@@ -1,0 +1,17 @@
+{
+  "toolActivation": "auto",
+  "defaultSubagentContext": "fresh",
+  "autoResume": false,
+  "asyncByDefault": false,
+  "inlineToolDisplay": "summary",
+  "fleetView": false,
+  "fleetViewPlacement": "aboveEditor",
+  "asyncWidget": false,
+  "globalConcurrencyLimit": 2,
+  "parallel": { "concurrency": 2, "maxTasks": 8 },
+  "maxSubagentDepth": 1,
+  "maxSubagentSpawnsPerRun": 8,
+  "scheduledRuns": { "enabled": true, "storeRoot": "~/.pi/personal/schedules" },
+  "authorityPolicy": { "scheduleCreate": "confirm", "inspectorOpen": "confirm" },
+  "disabledFeatures": ["session-sharing"]
+}

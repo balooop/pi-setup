@@ -1,0 +1,38 @@
+# Paper Night
+palette = 0=#4c4743
+palette = 1=#f2544e
+palette = 2=#40bd4b
+palette = 3=#f2bf06
+palette = 4=#299bff
+palette = 5=#e64aa6
+palette = 6=#31b8b5
+palette = 7=#c7c2bc
+palette = 8=#9c9891
+palette = 9=#ff726d
+palette = 10=#67e272
+palette = 11=#f2cd38
+palette = 12=#a0d3ff
+palette = 13=#ff5dbe
+palette = 14=#58e3e1
+palette = 15=#ffffff
+
+background = #242422
+foreground = #f5f1ec
+bold-color = #f8df77
+cursor-color = #f2bf06
+cursor-text = #1a1919
+selection-background = #054680
+selection-foreground = #e6f3ff
+search-background = #7fd8d7
+search-foreground = #1a1919
+search-selected-background = #f2bf06
+search-selected-foreground = #1a1919
+split-divider-color = #17817e
+unfocused-split-fill = #201e1d
+
+font-family = DM Mono
+font-style-bold = Medium
+font-style-bold-italic = Medium Italic
+adjust-cell-height = 10%
+palette-generate = true
+palette-harmonious = true

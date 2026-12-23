@@ -1,0 +1,38 @@
+# Paper Day
+palette = 0=#2e2b29
+palette = 1=#a62b27
+palette = 2=#1f7636
+palette = 3=#8f5100
+palette = 4=#0b63af
+palette = 5=#a3186b
+palette = 6=#0b6965
+palette = 7=#9c9891
+palette = 8=#66615a
+palette = 9=#cb3f3a
+palette = 10=#2d933f
+palette = 11=#ac7200
+palette = 12=#127fdd
+palette = 13=#cb2287
+palette = 14=#17817e
+palette = 15=#b9b3ac
+
+background = #fcfaf7
+foreground = #2e2b29
+bold-color = #054680
+cursor-color = #ac7200
+cursor-text = #1a1919
+selection-background = #bfe1fe
+selection-foreground = #2e2b29
+search-background = #bfeceb
+search-foreground = #1a1919
+search-selected-background = #f2bf06
+search-selected-foreground = #1a1919
+split-divider-color = #5fcbc9
+unfocused-split-fill = #f1ece6
+
+font-family = DM Mono
+font-style-bold = Medium
+font-style-bold-italic = Medium Italic
+adjust-cell-height = 10%
+palette-generate = true
+palette-harmonious = true

@@ -1,0 +1,32 @@
+{
+  "name": "paper-night",
+  "appearance": "dark",
+  "vars": {
+    "paper": "#242422", "surface": "#201e1d", "ink": "#f5f1ec",
+    "secondary": "#b9b3ac", "rule": "#827c73", "selection": "#4c4743",
+    "teal": "#31b8b5", "blue": "#a0d3ff", "gold": "#f2bf06",
+    "green": "#40bd4b", "red": "#ff726d", "pink": "#ff5dbe"
+  },
+  "colors": {
+    "text": "ink", "muted": "secondary", "dim": "#9c9891", "thinkingText": "secondary",
+    "accent": "teal", "border": "#9c9891", "borderAccent": "teal", "borderMuted": "rule",
+    "success": "green", "error": "red", "warning": "gold",
+    "selectedBg": "selection", "scrollbarTrack": "#4c4743", "scrollbarThumb": "secondary",
+    "searchMatchBg": "gold", "searchMatchText": "#1a1919",
+    "userMessageBg": "#2e2b29", "userMessageText": "ink",
+    "customMessageBg": "surface", "customMessageText": "ink", "customMessageLabel": "teal",
+    "toolPendingBg": "surface", "toolSuccessBg": "", "toolErrorBg": "#1a1919",
+    "toolTitle": "#7fd8d7", "toolOutput": "secondary",
+    "toolDiffContext": "secondary", "toolDiffAdded": "green", "toolDiffRemoved": "red",
+    "mdHeading": "ink", "mdLink": "#7fd8d7", "mdLinkUrl": "secondary", "mdCode": "blue",
+    "mdCodeBlock": "ink", "mdCodeBlockBorder": "rule", "mdQuote": "secondary",
+    "mdQuoteBorder": "teal", "mdHr": "rule", "mdListBullet": "gold",
+    "syntaxComment": "secondary", "syntaxKeyword": "pink", "syntaxFunction": "blue",
+    "syntaxVariable": "ink", "syntaxString": "green", "syntaxNumber": "gold",
+    "syntaxType": "teal", "syntaxOperator": "secondary", "syntaxPunctuation": "secondary",
+    "thinkingOff": "#4c4743", "thinkingMinimal": "rule", "thinkingLow": "#9c9891",
+    "thinkingMedium": "#ac7200", "thinkingHigh": "#dfa700", "thinkingXhigh": "gold",
+    "thinkingMax": "pink", "bashMode": "gold"
+  },
+  "export": { "pageBg": "paper", "cardBg": "surface", "infoBg": "#054680" }
+}

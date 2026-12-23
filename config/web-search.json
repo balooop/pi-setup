@@ -1,0 +1,19 @@
+{
+  "retrievalOnly": true,
+  "toolActivation": "auto",
+  "allowBrowserCookies": false,
+  "webSearch": { "allowedProviders": ["exa", "keenable"] },
+  "searchRouting": {
+    "providers": ["exa", "keenable"],
+    "useCurrentModel": false,
+    "fallbackOn": ["transient", "quota", "network", "invalid-response"]
+  },
+  "fetchRouting": { "providers": ["http"], "allowRemoteHostedProviders": false },
+  "fetch": { "defaultMode": "readable", "allowedModes": ["readable", "raw"] },
+  "commands": { "google-account": { "enabled": false }, "curator": { "enabled": false } },
+  "githubClone": { "enabled": false },
+  "githubPrIssue": { "enabled": false },
+  "video": { "enabled": false },
+  "youtube": { "enabled": false },
+  "autoOpenBrowser": false
+}
