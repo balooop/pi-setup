@@ -1,0 +1,6 @@
+{
+  "tui.editor.cursorWordLeft": ["ctrl+left", "alt+b"],
+  "tui.editor.cursorWordRight": ["ctrl+right", "alt+f"],
+  "tui.altScreen.previousPrompt": ["ctrl+shift+up", "ctrl+shift+k"],
+  "tui.altScreen.nextPrompt": ["ctrl+shift+down", "ctrl+shift+j"]
+}

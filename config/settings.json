@@ -12,6 +12,7 @@
   ],
   "extensions": [
     "./extensions/approved/boxed.ts",
+    "./extensions/approved/skim.ts",
     "./extensions/approved/questionnaire.ts",
     "./extensions/approved/files.ts"
   ],

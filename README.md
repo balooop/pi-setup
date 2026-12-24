@@ -1,10 +1,12 @@
 # Pi in Rex
 
-My personal Pi setup for macOS. Boxed input, compact tool calls, interactive questions and a small live subagent roster. The original Pi welcome stays. Rex is optional.
+This is the source of truth for my personal Pi profile. Borderless input with a gold rail, a matching footer, compact tool calls, interactive questions and a small live subagent roster. The original Pi welcome stays. Rex is optional. No `pi-config` checkout is needed.
+
+Tested on macOS. For Linux, use the same Node scripts and set `PI_CODING_AGENT_DIR` in your shell profile. Quick Look is macOS-only. Linux and Windows have not been verified.
 
 ## Install on a personal Mac
 
-Use Node.js 22.19+ with npm. Tested with Node 26.5.0 and [Pi](https://github.com/earendil-works/pi) 1.10.0. If Pi isn't installed, use `npm install -g @earendil-works/pi-coding-agent@1.10.0`. Check `pi --version` before continuing.
+Use Node.js 22.19+ with npm. The current UI and sync tests pass with Node 24.24.0 and [Pi](https://github.com/earendil-works/pi) 1.11.0. If Pi isn't installed, use `npm install -g @earendil-works/pi-coding-agent@1.11.0`. Check `pi --version` before continuing.
 
 From the root of this checkout:
 
@@ -14,15 +16,17 @@ cd ~
 pi --agent-dir "$HOME/.pi/personal"
 ```
 
-The installer creates `~/.pi/personal` **once**, using a temporary directory, `npm ci` and the committed lockfile. It skips dependency install scripts. It never merges with or replaces an existing profile, edits shell startup files or copies credentials. It needs access to the public npm registry unless the packages are cached. The checkout stays separate from the running configuration.
+The installer creates `~/.pi/personal` **once**, using a temporary directory, `npm ci` and the committed lockfile. It skips dependency install scripts. It never merges with or replaces an existing profile, edits shell startup files or copies credentials. It needs access to the public npm registry unless the packages are cached. The checkout stays separate from the running configuration. `/reload` reads the installed profile, not this checkout. Sync edits first (see Update or undo).
 
-On first launch, use `/login` to connect your own model provider, then `/model` to pick a model. No provider or account is hard-coded. For convenience, optionally add this to your personal `~/.zshrc`:
+On first launch, use `/login` to connect your own model provider, then `/model` to pick a model. No provider or account is hard-coded. After verifying the new profile, make it the default for new interactive shells on this Mac by adding this to `~/.zshrc`:
 
 ```sh
-alias pipersonal='pi --agent-dir "$HOME/.pi/personal"'
+if [[ -f "$HOME/.pi/personal/.pi-setup.json" ]]; then
+  export PI_CODING_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/personal}"
+fi
 ```
 
-Run `pipersonal` from the project you want to use. Plain `pi` still uses its usual profile. The agent directory separates settings, not OS permissions: environment variables, home-level skills and project instructions may still be available. Only load trusted extensions and folders.
+Start a new shell and run `pi` from the project. For old sessions and settings use `pi --agent-dir ~/.pi/agent`. The agent directory separates settings, not OS permissions: environment variables, home-level skills and project instructions may still be available. Only load trusted extensions and folders.
 
 ## Optional: Rex
 
@@ -47,7 +51,8 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 ## Daily use
 
 - **Ctrl+O** expands tool results, including full commands and paths. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
-- **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+R** uses macOS Quick Look.
+- **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+L** uses macOS Quick Look.
+- `/skim` or **Ctrl+Shift+R** opens a read-only view of the current branch. ↑/↓ jump messages, ←/→ page, Space toggles fenced code, Esc returns. Outside Skim, Ctrl+Shift+K/J jump between marked messages and Ctrl+Left/Right move by word.
 - For a decision, ask Pi to use `questionnaire`. Use arrows to choose or type your own answer. Tab between questions, then review and submit. Esc cancels.
 - With an empty input, **↓** expands the roster and cycles pages. **↑** folds it. `/subagents-fleet` opens management; `/subagent-cost` shows reported costs. Spawning agents can incur charges. Two concurrent workers and eight spawns per run are defaults, not financial limits. No schedules are created during install.
 - Web search sends queries to external providers (Exa, with Keenable as fallback). Retrieval-only mode avoids separate summarization calls, not provider charges. Don't send sensitive information.
@@ -55,12 +60,30 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 
 ## Update or undo
 
-The profile is a copy, not a symlink. Pulling changes does not activate them. Exit Pi when idle, back up your profile privately, compare the changed templates and copy only the changes you want. Keep local logins, settings, sessions and memory out of Git. If dependency versions change, update `config/settings.json`, `config/npm/package.json` and its lockfile together and test a fresh install first.
+Use one complete Git checkout per Mac. Commit only reviewed portable files here; the installed profile is a private copy. Do not sync whole agent directories, credentials, project trust, provider definitions, MCP settings, history, memory or local policies. AGENTS.md is seeded once; review future instructions.md changes manually. Use only integrations approved for each machine. The Rex palettes and font are applied separately.
 
-To stop using the setup, launch plain `pi` and remove the optional alias. To start fresh, move `~/.pi/personal` to a private backup first. To troubleshoot one session, use `pi --agent-dir "$HOME/.pi/personal" --no-extensions --no-mcp --no-approve`.
+For an existing checkout on `main`, from the repo root:
+
+```sh
+git fetch origin
+git diff HEAD..origin/main    # review incoming changes
+git merge --ff-only origin/main
+node sync.mjs             # preview only
+# Exit Pi sessions using this profile before applying.
+node sync.mjs --apply     # prints the private backup path
+node sync.mjs             # expect Already synced
+```
+
+For an existing ~/.pi/personal made by the original 426a153 installer, use `--from-original` on both preview and apply the first time. This requires that commit in local history. Do not use this flag for unrelated profiles. For a fresh Mac use install.mjs first. No command fetches Git updates or changes the shell for you.
+
+Only the explicit file list in profile.mjs is deployed. Local file edits stop the update; settings and keybindings are merged by top-level key against the last installed template. Local-only keys stay local. Reconcile conflicts before retrying. To undo an update, close Pi, restore affected files and .pi-setup.json from the printed backup and move aside any newly added files. If npm manifests change, the whole npm directory is staged with npm ci (install scripts disabled) and the old one backed up. Keep package pins, manifest and lockfile in agreement. Restart Pi after applying.
+
+To set up compaction, configure your own models.json and exact enabledModels locally and run sync again. The sync adds missing per-model reserves for windows of at least 316,384 tokens: auto-compact above 300,000. Existing overrides are preserved; review them manually when provider window sizes change. No model IDs are committed. Browser MCP is optional and machine-local: verify with `pi mcp list --agent-dir ~/.pi/personal`. Use an isolated browser, not your signed-in profile.
+
+Run `node --test tests/*.test.mjs` (Node 24 or later). UI tests use the managed Pi installation or npm global install; set PI_NODE_MODULES to the directory containing @earendil-works for another layout. Remove the shell stanza and start a fresh shell to revert the default. To troubleshoot: `pi --agent-dir ~/.pi/personal --no-extensions --no-mcp --no-approve`.
 
 ## Sources
 
 - [`pi-compact-tools`](https://github.com/nedleeds/pi-compact-tools) 0.18.0, [`pi-subagents`](https://github.com/nicobailon/pi-subagents) 0.90.0 and [`pi-web-access`](https://github.com/nicobailon/pi-web-access) 0.49.0 are pinned. Only the needed package resources are enabled.
 - `boxed.ts` and `roster.ts` use Pi's rendering APIs and the subagent status event bus. `questionnaire.ts` adapts [Pi's bundled example](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/examples/extensions/questionnaire.ts). See [MIT notices](licenses/MIT-notices.txt).
-- `files.ts` is the unmodified [Armin Ronacher file picker](https://github.com/mitsuhiko/agent-stuff/blob/13bc8f87970bec8830aab0f1c0487d35aa7c0917/extensions/files.ts). See [Apache-2.0](licenses/files-Apache-2.0.txt).
+- `files.ts` changes the Quick Look shortcut in the [Armin Ronacher file picker](https://github.com/mitsuhiko/agent-stuff/blob/13bc8f87970bec8830aab0f1c0487d35aa7c0917/extensions/files.ts). See [Apache-2.0](licenses/files-Apache-2.0.txt).

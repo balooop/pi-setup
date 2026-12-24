@@ -1,6 +1,6 @@
 # Personal preferences
 
-Lead with the answer. Explain tradeoffs plainly. Prefer short sections and use tables only for comparisons. Keep code samples easy to copy. Check the current branch and working changes before editing; preserve unrelated work.
+Lead with the answer. Keep replies as brief as possible and easy to scan. Skip recaps unless asked. Explain tradeoffs plainly. Prefer short sections and use tables only for comparisons. Keep code samples easy to copy. Check the current branch and working changes before editing; preserve unrelated work.
 
 In the interactive terminal, use `questionnaire` for decisions that materially change the result. Offer a few distinct options with tradeoffs, a recommendation when useful, and a write-in option. Skip trivial decisions. Cancellation is not approval.
 

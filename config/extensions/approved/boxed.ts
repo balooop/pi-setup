@@ -4,10 +4,14 @@ import { createRoster } from './roster.ts';
 import { CustomEditor, type ExtensionAPI, type Theme } from '@earendil-works/pi-coding-agent';
 import { stripTerminalSequences, truncateToWidth, visibleWidth, type Component, type TuiMouseEvent } from '@earendil-works/pi-tui';
 
-// Four cells on the left (edge + prompt), two on the right. No extra vertical rows.
+// Keep Pi’s native row positions for mouse selection and autocomplete.
 const left = 4, right = 2;
 const inset = (width: number) => width >= 16 ? left + right : 0;
 const clean = (s: string) => stripTerminalSequences(s).replace(/[\x00-\x1f\x7f-\x9f]+/g, ' ');
+
+// Pi adds ANSI resets even when truncating plain text. Strip them before styling the footer.
+const clip = (text: string, width: number, pad = false) =>
+  stripTerminalSequences(truncateToWidth(text, width, '...', pad));
 
 // Only format top-level prose; leave tables, links, lists and code contents to Pi.
 function readable(md:string, width:number) {
@@ -128,17 +132,13 @@ export default function boxed(pi: ExtensionAPI) {
         const rows = super.render(width - inset(width));
         const end = rows.indexOf(this.bottom, 1);
         if (end < 2) return super.render(width);
-        // Fill all cells, including the half-cells behind the box glyphs.
         const theme = ctx.ui.theme;
-        const fill = (s:string) => theme.bg('userMessageBg',s);
-        const stroke = (s:string) => this.focused ? theme.bold(s) : s;
-        const edge = (s:string) => this.borderColor(stroke(s));
-        return rows.map((line,i) => {
+        return rows.map((line, i) => {
           if (i > end) return ' '.repeat(left) + line + ' '.repeat(right);
-          if (i === 0) return fill(edge('╭───') + stroke(line) + edge('─╮'));
-          if (i === end) return fill(edge('╰───') + stroke(line) + edge('─╯'));
-          const prompt = i === 1 ? theme.fg('warning',' › ') : '   ';
-          return fill(edge('│') + prompt + line + edge(' │'));
+          // Keep the scroll counts, but turn the horizontal rules into breathing room.
+          const content = i === 0 || i === end ? line.replaceAll('─', ' ') : line;
+          const prompt = i > 0 && i < end ? theme.fg('warning', '  ▎ ') : ' '.repeat(left);
+          return theme.bg('userMessageBg', prompt + content + ' '.repeat(right));
         });
       }
       override handleMouse(e: TuiMouseEvent) {
@@ -150,30 +150,38 @@ export default function boxed(pi: ExtensionAPI) {
     ctx.ui.setFooter((tui, theme, data) => ({
       dispose: data.onBranchChange(() => tui.requestRender()),
       invalidate() {},
-      render(width) {
-        const branch = data.getGitBranch();
-        const folder = basename(ctx.cwd) || ctx.cwd;
-        const project = clean(branch ? `${folder} · ${branch}` : folder);
+      render(columns) {
+        const pad = inset(columns) ? '  ' : '';
+        const width = columns - pad.length * 2;
+        const branch = clean(data.getGitBranch() ?? '');
+        const folder = clean(basename(ctx.cwd) || ctx.cwd);
+        const separator = theme.fg('muted', ' · ');
         const title = clean(pi.getSessionName?.() ?? '').trim();
         const model = clean(ctx.model?.id ?? 'no model');
         const level = pi.getThinkingLevel();
         const percent = ctx.getContextUsage()?.percent;
         const label = percent == null ? '? ctx' : `${Math.round(percent)}% ctx`;
-        const tone = percent != null && percent >= 90 ? 'error' : percent != null && percent >= 70 ? 'warning' : 'dim';
+        const tone = percent != null && percent >= 90 ? 'error' : percent != null && percent >= 70 ? 'warning' : 'accent';
         const context = theme.fg(tone, label);
-        const detail = ctx.model?.reasoning ? `${model} · ${level[0].toUpperCase() + level.slice(1)}` : model;
-        const right = [detail, model].map(v => theme.fg('muted', v) + '  ' + context)
-          .find(v => visibleWidth(v) + 8 <= width) ?? (visibleWidth(model)+2+visibleWidth(context)<=width ? theme.fg('muted',model)+'  '+context : truncateToWidth(context,width));
+        const name = theme.fg('userMessageText', model);
+        const effort = ctx.model?.reasoning
+          ? separator + theme.fg('syntaxFunction', level[0].toUpperCase() + level.slice(1)) : '';
+        const compact = name + '  ' + context;
+        const right = [name + effort + '  ' + context, compact].find(v => visibleWidth(v) + 8 <= width)
+          ?? (visibleWidth(compact) <= width ? compact : theme.fg(tone, clip(label, width)));
         const space = width - visibleWidth(right);
         // Reflect /name on each redraw. Drop the title before crowding out context.
-        const named = `${project} · ${title}`;
-        const left = title && visibleWidth(named) + 2 <= space ? named : project;
-        const path = truncateToWidth(left, Math.max(0, space - 2));
-        const lines = [theme.fg('dim', path) + ' '.repeat(Math.max(0, space - visibleWidth(path))) + right];
+        const available = Math.max(0, space - 2);
+        let path = theme.fg('userMessageText', clip(folder, available));
+        const room = available - visibleWidth(path) - visibleWidth(separator);
+        if (branch && room > 0) path += separator + theme.fg('accent', clip(branch, room));
+        const named = path + separator + theme.fg('muted', title);
+        if (title && visibleWidth(named) <= available) path = named;
+        const lines = [path + ' '.repeat(space - visibleWidth(path)) + right];
         // Preserve active extensions' notices; don't spend a row when idle.
         const status = [...data.getExtensionStatuses().values()].map(clean).filter(Boolean).join(' · ');
-        if (status) lines.push(theme.fg('muted', truncateToWidth(status, width)));
-        return lines;
+        if (status) lines.push(theme.fg('muted', clip(status, width, true)));
+        return lines.map(line => theme.bg('userMessageBg', pad + line + pad));
       },
     }));
   });

@@ -1045,7 +1045,8 @@ export default function (pi: ExtensionAPI): void {
 	});
 
 
-	pi.registerShortcut("ctrl+shift+r", {
+	// Local change: reserve Ctrl+Shift+R for Skim.
+	pi.registerShortcut("ctrl+shift+l", {
 		description: "Quick Look the latest file reference",
 		handler: async (ctx) => {
 			const entries = ctx.sessionManager.getBranch();

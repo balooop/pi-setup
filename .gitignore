@@ -3,6 +3,12 @@
 !/.gitignore
 !/README.md
 !/install.mjs
+!/sync.mjs
+!/profile.mjs
+!/tests/
+!/tests/*.test.mjs
+!/tests/pi-runtime.mjs
+!/config/keybindings.json
 !/config/
 !/config/compact-tools.json
 !/config/instructions.md
@@ -14,6 +20,7 @@
 !/config/extensions/
 !/config/extensions/approved/
 !/config/extensions/approved/boxed.ts
+!/config/extensions/approved/skim.ts
 !/config/extensions/approved/roster.ts
 !/config/extensions/approved/files.ts
 !/config/extensions/approved/questionnaire.ts
