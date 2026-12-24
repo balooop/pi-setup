@@ -8,9 +8,10 @@ const {visibleWidth, stripTerminalSequences} = await import('@earendil-works/pi-
 function setup(t) {
   const handlers = {};
   const statuses = new Map();
-  const view = {statuses, percent: 24};
+  const view = {statuses, percent: 24, expanded: false, invalidations: 0};
   const theme = {
-    fg: (token, text) => `\x1b[${({accent:36, warning:33, error:31, syntaxFunction:34})[token] ?? 37}m${text}\x1b[39m`,
+    bold: s => s,
+    fg: (token, text) => `\x1b[${({accent:36, warning:33, error:31, muted:90})[token] ?? 37}m${text}\x1b[39m`,
     bg: (token, text) => {
       assert.equal(token, 'userMessageBg');
       return `\x1b[40m${text}\x1b[49m`;
@@ -18,7 +19,9 @@ function setup(t) {
   };
   boxed({
     on: (name, fn) => { handlers[name] = fn; },
-    registerMarkdownTransformer() {}, registerToolRenderer() {},
+    registerMarkdownTransformer(fn) {
+      view.render = (text, messageType = 'user') => stripTerminalSequences(fn(text, {messageType, availableWidth: 80}));
+    }, registerToolRenderer() {},
     events: {on: () => () => {}}, getThinkingLevel: () => 'high',
   });
   t.after(() => handlers.session_shutdown());
@@ -26,9 +29,11 @@ function setup(t) {
     mode: 'tui', cwd: '/test/文档', model: {id: 'example', reasoning: true},
     getContextUsage: () => ({percent: view.percent}),
     ui: {
-      theme, setWidget() {},
+      theme, setWidget() {}, getToolsExpanded: () => view.expanded,
       setEditorComponent(factory) {
-        view.editor = factory({terminal: {rows: 24}, requestRender() {}}, {borderColor: s => s}, {});
+        const keys = {matches: (data, action) => (action === 'app.tools.expand' && data === '\x0f') || (action === 'tui.input.submit' && data === '\r')};
+        view.editor = factory({terminal: {rows: 24}, requestRender() {}, invalidate() {view.invalidations++;}}, {borderColor: s => s}, keys);
+        view.editor.onAction('app.tools.expand', () => {view.expanded = !view.expanded;});
       },
       setFooter(factory) {
         view.footer = factory({}, theme, {
@@ -39,6 +44,38 @@ function setup(t) {
   });
   return view;
 }
+
+test('fold clipboard images only in user prose and reveal originals on Ctrl+O', t => {
+  const view = setup(t);
+  const path = '/var/folders/xy/abc/T/rex-clipboard-12345678-1234-1234-1234-123456789abc.png';
+  const text = `Compare these\n${path}\n/tmp/pi-clipboard-12345678-1234-1234-1234-123456789abc.jpg`;
+  assert.match(view.render(text), /Compare these\s+▸ 2 images/);
+  assert.doesNotMatch(view.render(text), /clipboard-/);
+  assert.ok(view.render(text, 'assistant').includes(path));
+  assert.ok(view.render('```sh\n'+path+'\n```').includes(path));
+  assert.ok(view.render('/tmp/other.png').includes('/tmp/other.png'));
+  view.editor.handleInput('\x0f');
+  assert.equal(view.invalidations, 1);
+  assert.ok(view.render(text).includes(path));
+  view.editor.handleInput('\x0f');
+  assert.match(view.render(text), /▸ 2 images/);
+});
+
+test('real editor submits unmodified text and only actual large pastes fold', t => {
+  const view = setup(t);
+  let submitted;
+  view.editor.onSubmit = text => {submitted = text;};
+  const log = Array.from({length: 15}, (_, i) => `message ${i}`).join('\n');
+  assert.ok(view.render(log).includes('message 14'));
+  view.editor.setText('Check this:\n');
+  view.editor.handleInput('\x1b[200~'+log+'\x1b[201~');
+  view.editor.handleInput('\r');
+  assert.equal(submitted, 'Check this:\n'+log);
+  assert.match(view.render(submitted), /Check this:\s+▸ Pasted text · 15 lines/);
+  assert.doesNotMatch(view.render(submitted), /message 14/);
+  view.editor.handleInput('\x0f');
+  assert.ok(view.render(submitted).includes('message 14'));
+});
 
 test('footer fills every cell even when Pi truncates a branch or status', t => {
   const {footer, statuses} = setup(t);
@@ -57,13 +94,14 @@ test('footer fills every cell even when Pi truncates a branch or status', t => {
   }
 });
 
-test('branch and effort stay distinct as context reaches warning thresholds', t => {
+test('supporting details stay muted until context needs attention', t => {
   const view = setup(t);
-  for (const [percent, color] of [[24, 36], [70, 33], [90, 31]]) {
+  for (const [percent, color] of [[24, 90], [70, 33], [90, 31]]) {
     view.percent = percent;
     const [row] = view.footer.render(80);
-    assert.ok(row.includes('\x1b[36mmain'));
-    assert.ok(row.includes('\x1b[34mHigh'));
+    assert.ok(row.includes('\x1b[90mmain'));
+    assert.ok(row.includes('\x1b[90m (high)'));
+    assert.ok(stripTerminalSequences(row).includes(`example (high) • ${percent}% ctx`));
     assert.ok(row.includes(`\x1b[${color}m${percent}% ctx`));
   }
 });

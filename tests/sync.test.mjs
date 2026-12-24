@@ -39,6 +39,18 @@ test('dry run, local model budget, backup, preservation and idempotence',t=>{
   assert.equal(s.defaultModel,'custom');assert.equal(s.compaction.modelOverrides['local/custom'].reserveTokens,622000);
   assert.equal(get('mcp.json'),'local only');assert.match(sync().stdout,/Already synced/);
 });
+test('adding a cycle model persists its budget alongside existing overrides',t=>{
+  const {get,set,sync}=fixture(t);
+  const settings=JSON.parse(get('settings.json'));
+  settings.compaction={modelOverrides:{'local/old':{reserveTokens:9000}}};
+  set('settings.json',json(settings));
+  const result=sync('--apply');
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(get('settings.json')).compaction.modelOverrides,{
+    'local/old':{reserveTokens:9000}, 'local/custom':{reserveTokens:622000},
+  });
+  assert.equal(sync().stdout.trim(),'Already synced.');
+});
 test('local edits block the whole sync',t=>{
   const {get,set,sync}=fixture(t);
   const original=get('settings.json');set('extensions/approved/skim.ts','local');
@@ -54,8 +66,8 @@ test('original installation can adopt Skim without losing local settings',t=>{
   assert.match(get('keybindings.json'),/ctrl\+left/);
   assert.equal(JSON.parse(get('settings.json')).defaultModel,'custom');assert.match(sync().stdout,/Already synced/);
 });
-test('leave small windows and manually set overrides alone',()=>{
+test('cover models outside the cycle without changing small windows or manual overrides',()=>{
   const s={enabledModels:['a/b','a/c'],compaction:{modelOverrides:{'a/c':{reserveTokens:9000}}}};
-  assert.deepEqual(addBudgets(s,{providers:{a:{models:[{id:'b',contextWindow:200000},{id:'c',contextWindow:1000000},{id:'d',contextWindow:1000000}]}}}),[]);
-  assert.deepEqual(s.compaction.modelOverrides,{'a/c':{reserveTokens:9000}});
+  assert.deepEqual(addBudgets(s,{providers:{a:{models:[{id:'b',contextWindow:200000},{id:'c',contextWindow:1000000},{id:'d',contextWindow:1000000}]}}}),['a/d']);
+  assert.deepEqual(s.compaction.modelOverrides,{'a/c':{reserveTokens:9000},'a/d':{reserveTokens:700000}});
 });

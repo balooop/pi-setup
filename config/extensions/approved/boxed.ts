@@ -1,9 +1,10 @@
 // Display only. Read the optional local name once per session, never per redraw.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createRoster } from './roster.ts';
-import { CustomEditor, getAgentDir, type ExtensionAPI, type Theme } from '@earendil-works/pi-coding-agent';
-import { stripTerminalSequences, truncateToWidth, visibleWidth, type Component, type TuiMouseEvent } from '@earendil-works/pi-tui';
+import { CustomEditor, getAgentDir, keyText, type ExtensionAPI, type Theme } from '@earendil-works/pi-coding-agent';
+import { getKeybindings, stripTerminalSequences, truncateToWidth, visibleWidth, type Component, type TuiMouseEvent } from '@earendil-works/pi-tui';
 
 // Keep Pi’s native row positions for mouse selection and autocomplete.
 const left = 4, right = 2;
@@ -13,6 +14,44 @@ const clean = (s: string) => stripTerminalSequences(s).replace(/[\x00-\x1f\x7f-\
 // Pi adds ANSI resets even when truncating plain text. Strip them before styling the footer.
 const clip = (text: string, width: number, pad = false) =>
   stripTerminalSequences(truncateToWidth(text, width, '...', pad));
+
+// Only recognize clipboard-generated names. Never open a path from a transcript.
+const clipboardImage = /(?<!\S)\/(?:[^\s`]+\/)?(?:rex|pi)-clipboard-[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(?:png|jpe?g|gif|webp)(?=\s|$)/gi;
+const pasteMarker = /\[paste #\d+ \+?(\d+ (?:lines|chars))\]/g;
+const fingerprint = (text: string) => createHash('sha256').update(text).digest('hex');
+
+function foldAttachments(text: string, theme: Theme, draft?: string) {
+  const summary = (label: string) => theme.fg('accent', '▸') + theme.fg('muted', ' ' + label);
+  const source = draft ?? text;
+  if (!draft && !source.includes('clipboard-')) return source;
+  const lines: string[] = [];
+  let fence = '', count = 0;
+  const flushImages = () => {
+    if (!count) return;
+    lines.push(summary(count === 1 ? '1 image' : count + ' images'));
+    count = 0;
+  };
+  for (const line of source.split('\n')) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (marker || fence) {
+      if (!fence) fence = marker!;
+      else if (marker?.startsWith(fence) && line.trim() === marker) fence = '';
+    } else if (!line.includes('`') && !/^(?: {4}|\t)/.test(line)) {
+      const images = line.match(clipboardImage);
+      if (images) {
+        const prose = line.replace(clipboardImage, '').trimEnd();
+        if (prose) { flushImages(); lines.push(prose); }
+        count += images.length;
+        continue;
+      }
+    }
+    flushImages();
+    lines.push(line);
+  }
+  flushImages();
+  const folded = lines.join('\n');
+  return draft ? folded.replace(pasteMarker, (_, size) => summary(`Pasted text · ${size}`)) : folded;
+}
 
 // Only format top-level prose; leave tables, links, lists and code contents to Pi.
 function readable(md:string, width:number) {
@@ -52,11 +91,14 @@ export default function boxed(pi: ExtensionAPI) {
   // Display only. Don't alter prompts, stored responses, code fences or thinking blocks.
   let colors: (() => Theme) | undefined;
   let userLabel = 'USER';
+  let expanded = () => false;
+  const drafts = new Map<string, string>();
   pi.registerMarkdownTransformer((md, info) => {
     if (!md.trim() || !colors) return md;
     const theme = colors();
     const user = info.messageType === 'user';
     if (!user) md=readable(md,info.availableWidth);
+    else if (!expanded()) md = foldAttachments(md, theme, drafts.size ? drafts.get(fingerprint(md)) : undefined);
     const tag = theme.fg(user ? 'warning' : 'toolTitle',theme.bold(user ? `▪ ${userLabel}` : '◆ PI'));
     const block = /^[ \t]*(?:[#>`~*+_\-|<]|\d+[.)]\s)|^(?: {4}|\t)|\r?\n/.test(md);
     return tag + (block ? '\n\n' : '  ') + md;
@@ -117,18 +159,42 @@ export default function boxed(pi: ExtensionAPI) {
   pi.on('session_shutdown', () => { colors=undefined; roster?.dispose(); roster = undefined; });
   pi.on('session_start', (_, ctx) => {
     if (ctx.mode !== 'tui') return;
+    drafts.clear();
+    expanded = () => ctx.ui.getToolsExpanded();
     userLabel = 'USER';
     try {
       const name = readFileSync(join(getAgentDir(), 'display-name.txt'), 'utf8').trim();
       if (/^[\p{L}\p{M} .’-]{1,24}$/u.test(name)) userLabel = name.toUpperCase();
     } catch { /* Optional profile preference. */ }
+    const roles = new Map<string, string>();
+    try {
+      const config = JSON.parse(readFileSync(join(getAgentDir(), 'model-roles.json'), 'utf8'));
+      for (const [id, role] of Object.entries(config)) {
+        if (typeof role === 'string' && /^[a-zA-Z ]{1,16}$/.test(role)) roles.set(id, role);
+      }
+    } catch { /* No local roles configured. */ }
     colors=()=>ctx.ui.theme;
     roster?.dispose();
     roster = createRoster(pi,ctx);
     class BoxedEditor extends CustomEditor {
       override handleInput(data: string) {
         if (!this.getText() && !this.isShowingAutocomplete() && roster?.input(data)) return;
+        // Pi discards paste boundaries on submit. Keep only the short marker version in memory.
+        const keys = getKeybindings();
+        if (keys.matches(data, 'tui.input.submit') || keys.matches(data, 'app.message.followUp')) {
+          const draft = this.getText().trim();
+          if (draft.includes('[paste #')) {
+            const original = this.getExpandedText().trim();
+            if (draft !== original) {
+              drafts.set(fingerprint(original), draft);
+              if (drafts.size > 100) drafts.delete(drafts.keys().next().value!);
+            }
+          }
+        }
+        const before = expanded();
         super.handleInput(data);
+        // User Markdown is cached separately from Pi's expandable tool components.
+        if (expanded() !== before) this.tui.invalidate();
       }
       private bottom = '';
       protected override renderBottomBorder(width: number, hidden: number) {
@@ -168,20 +234,25 @@ export default function boxed(pi: ExtensionAPI) {
         const level = pi.getThinkingLevel();
         const percent = ctx.getContextUsage()?.percent;
         const label = percent == null ? '? ctx' : `${Math.round(percent)}% ctx`;
-        const tone = percent != null && percent >= 90 ? 'error' : percent != null && percent >= 70 ? 'warning' : 'accent';
+        const tone = percent != null && percent >= 90 ? 'error' : percent != null && percent >= 70 ? 'warning' : 'muted';
         const context = theme.fg(tone, label);
         const name = theme.fg('userMessageText', model);
-        const effort = ctx.model?.reasoning
-          ? separator + theme.fg('syntaxFunction', level[0].toUpperCase() + level.slice(1)) : '';
-        const compact = name + '  ' + context;
-        const right = [name + effort + '  ' + context, compact].find(v => visibleWidth(v) + 8 <= width)
+        const role = roles.get(ctx.model?.provider + '/' + model);
+        const dot = theme.fg('muted', ' • ');
+        const effort = ctx.model?.reasoning ? theme.fg('muted', ' (' + level + ')') : '';
+        const compact = name + dot + context;
+        const detail = name + effort + dot + context;
+        const full = role ? theme.fg('warning', role) + dot + detail : detail;
+        const shortcut = keyText('app.model.cycleForward');
+        const hint = shortcut ? theme.fg('muted', shortcut + '  ') : '';
+        const right = [hint + full, full, detail, compact].find(v => visibleWidth(v) + 8 <= width)
           ?? (visibleWidth(compact) <= width ? compact : theme.fg(tone, clip(label, width)));
         const space = width - visibleWidth(right);
         // Reflect /name on each redraw. Drop the title before crowding out context.
         const available = Math.max(0, space - 2);
         let path = theme.fg('userMessageText', clip(folder, available));
         const room = available - visibleWidth(path) - visibleWidth(separator);
-        if (branch && room > 0) path += separator + theme.fg('accent', clip(branch, room));
+        if (branch && room > 0) path += separator + theme.fg('muted', clip(branch, room));
         const named = path + separator + theme.fg('muted', title);
         if (title && visibleWidth(named) <= available) path = named;
         const lines = [path + ' '.repeat(space - visibleWidth(path)) + right];

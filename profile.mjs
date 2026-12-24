@@ -45,7 +45,7 @@ export function addBudgets(settings, models) {
   for (const [provider, spec] of Object.entries(models.providers ?? {})) {
     for (const {id, contextWindow} of spec.models ?? []) {
       const name = `${provider}/${id}`;
-      if (!settings.enabledModels?.includes(name) || !Number.isSafeInteger(contextWindow) || contextWindow < 316384) continue;
+      if (!id || !Number.isSafeInteger(contextWindow) || contextWindow < 316384) continue;
       const compaction = settings.compaction ??= {};
       const overrides = compaction.modelOverrides ??= {};
       const entry = overrides[name] ??= {};

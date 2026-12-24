@@ -50,9 +50,9 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 
 ## Daily use
 
-To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local.
+To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local. For an optional gold role label, map provider/model keys to short labels in `~/.pi/personal/model-roles.json` (for example `{"provider/model":"Daily"}`). Reload after edits. Project and model names use the primary text color. Context stays muted until 70% (warning) and 90% (error).
 
-- **Ctrl+O** expands tool results, including full commands and paths. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
+- **Ctrl+O** toggles tool results, clipboard image paths and large pasted text together. Pi and Rex clipboard filenames collapse to image counts in user messages. For image previews, use `/files` or Quick Look. Pi marks pastes over 10 lines or 1,000 characters; the last 100 marked drafts fold in memory until reload. Saved messages and model input are unchanged. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
 - **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+L** uses macOS Quick Look.
 - `/skim` or **Ctrl+Shift+R** opens a read-only view of the current branch. ↑/↓ jump messages, ←/→ page, Space toggles fenced code, Esc returns. Outside Skim, Ctrl+Shift+K/J jump between marked messages and Ctrl+Left/Right move by word.
 - For a decision, ask Pi to use `questionnaire`. Use arrows to choose or type your own answer. Tab between questions, then review and submit. Esc cancels.
@@ -80,7 +80,7 @@ For an existing ~/.pi/personal made by the original 426a153 installer, use `--fr
 
 Only the explicit file list in profile.mjs is deployed. Local file edits stop the update; settings and keybindings are merged by top-level key against the last installed template. Local-only keys stay local. Reconcile conflicts before retrying. To undo an update, close Pi, restore affected files and .pi-setup.json from the printed backup and move aside any newly added files. If npm manifests change, the whole npm directory is staged with npm ci (install scripts disabled) and the old one backed up. Keep package pins, manifest and lockfile in agreement. Restart Pi after applying.
 
-To set up compaction, configure your own models.json and exact enabledModels locally and run sync again. The sync adds missing per-model reserves for windows of at least 316,384 tokens: auto-compact above 300,000. Existing overrides are preserved; review them manually when provider window sizes change. No model IDs are committed. Browser MCP is optional and machine-local: verify with `pi mcp list --agent-dir ~/.pi/personal`. Use an isolated browser, not your signed-in profile.
+Run sync after adding models to your local `models.json`. Every listed model with a window of at least 316,384 tokens gets a missing reserve set to auto-compact above 300,000, whether or not it is in the cycle. Smaller windows keep their existing settings. Existing overrides are preserved; review them manually when provider window sizes change. No model IDs are committed. Browser MCP is optional and machine-local: verify with `pi mcp list --agent-dir ~/.pi/personal`. Use an isolated browser, not your signed-in profile.
 
 Run `node --test tests/*.test.mjs` (Node 24 or later). UI tests use the managed Pi installation or npm global install; set PI_NODE_MODULES to the directory containing @earendil-works for another layout. Remove the shell stanza and start a fresh shell to revert the default. To troubleshoot: `pi --agent-dir ~/.pi/personal --no-extensions --no-mcp --no-approve`.
 

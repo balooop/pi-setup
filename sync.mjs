@@ -36,7 +36,8 @@ for (const file of files) {
 // template hasn't changed, and stop before writing if both sides edited one key.
 function merge(file, before, after) {
   const local = legacy && file === 'keybindings.json' && !existsSync(dest(file)) ? {} : read(file);
-  const merged = {...local};
+  // addBudgets mutates nested overrides; keep the comparison baseline intact.
+  const merged = structuredClone(local);
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (equal(before[key], after[key]) || equal(local[key], after[key])) continue;
     if (!equal(local[key], before[key])) { conflicts.push(`${file}: ${key}`); continue; }
