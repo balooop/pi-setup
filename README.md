@@ -50,6 +50,8 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 
 ## Daily use
 
+To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local.
+
 - **Ctrl+O** expands tool results, including full commands and paths. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
 - **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+L** uses macOS Quick Look.
 - `/skim` or **Ctrl+Shift+R** opens a read-only view of the current branch. ↑/↓ jump messages, ←/→ page, Space toggles fenced code, Esc returns. Outside Skim, Ctrl+Shift+K/J jump between marked messages and Ctrl+Left/Right move by word.

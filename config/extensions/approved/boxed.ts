@@ -1,7 +1,8 @@
-// Pi 1.10 · display only. No tools, shortcuts, storage, or network calls.
-import { basename } from 'node:path';
+// Display only. Read the optional local name once per session, never per redraw.
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { createRoster } from './roster.ts';
-import { CustomEditor, type ExtensionAPI, type Theme } from '@earendil-works/pi-coding-agent';
+import { CustomEditor, getAgentDir, type ExtensionAPI, type Theme } from '@earendil-works/pi-coding-agent';
 import { stripTerminalSequences, truncateToWidth, visibleWidth, type Component, type TuiMouseEvent } from '@earendil-works/pi-tui';
 
 // Keep Pi’s native row positions for mouse selection and autocomplete.
@@ -50,12 +51,13 @@ function readable(md:string, width:number) {
 export default function boxed(pi: ExtensionAPI) {
   // Display only. Don't alter prompts, stored responses, code fences or thinking blocks.
   let colors: (() => Theme) | undefined;
+  let userLabel = 'USER';
   pi.registerMarkdownTransformer((md, info) => {
     if (!md.trim() || !colors) return md;
     const theme = colors();
     const user = info.messageType === 'user';
     if (!user) md=readable(md,info.availableWidth);
-    const tag = theme.fg(user ? 'warning' : 'toolTitle',theme.bold(user ? '▪ USER' : '◆ PI'));
+    const tag = theme.fg(user ? 'warning' : 'toolTitle',theme.bold(user ? `▪ ${userLabel}` : '◆ PI'));
     const block = /^[ \t]*(?:[#>`~*+_\-|<]|\d+[.)]\s)|^(?: {4}|\t)|\r?\n/.test(md);
     return tag + (block ? '\n\n' : '  ') + md;
   }, { messageTypes: ['user','assistant'] });
@@ -115,6 +117,11 @@ export default function boxed(pi: ExtensionAPI) {
   pi.on('session_shutdown', () => { colors=undefined; roster?.dispose(); roster = undefined; });
   pi.on('session_start', (_, ctx) => {
     if (ctx.mode !== 'tui') return;
+    userLabel = 'USER';
+    try {
+      const name = readFileSync(join(getAgentDir(), 'display-name.txt'), 'utf8').trim();
+      if (/^[\p{L}\p{M} .’-]{1,24}$/u.test(name)) userLabel = name.toUpperCase();
+    } catch { /* Optional profile preference. */ }
     colors=()=>ctx.ui.theme;
     roster?.dispose();
     roster = createRoster(pi,ctx);
