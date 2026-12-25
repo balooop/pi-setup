@@ -125,7 +125,7 @@ export default function boxed(pi: ExtensionAPI) {
   }
   pi.registerToolRenderer((name,next) => {
     const base=next();
-    if (!['bash','read','grep','find','ls'].includes(name) || !base?.renderCall || !base.renderResult) return base;
+    if (!['bash','read','write','edit','grep','find','ls'].includes(name) || !base?.renderCall || !base.renderResult) return base;
     return {
       get renderShell(){return base.renderShell;},
       renderCall(args,theme,ctx) {
@@ -159,6 +159,7 @@ export default function boxed(pi: ExtensionAPI) {
   pi.on('session_shutdown', () => { colors=undefined; roster?.dispose(); roster = undefined; });
   pi.on('session_start', (_, ctx) => {
     if (ctx.mode !== 'tui') return;
+    ctx.ui.setHiddenThinkingLabel('');
     drafts.clear();
     expanded = () => ctx.ui.getToolsExpanded();
     userLabel = 'USER';
@@ -170,7 +171,7 @@ export default function boxed(pi: ExtensionAPI) {
     try {
       const config = JSON.parse(readFileSync(join(getAgentDir(), 'model-roles.json'), 'utf8'));
       for (const [id, role] of Object.entries(config)) {
-        if (typeof role === 'string' && /^[a-zA-Z ]{1,16}$/.test(role)) roles.set(id, role);
+        if (typeof role === 'string' && /^(?:[a-zA-Z ]{1,16}|\${1,5})$/.test(role)) roles.set(id, role);
       }
     } catch { /* No local roles configured. */ }
     colors=()=>ctx.ui.theme;

@@ -3,7 +3,7 @@
   "mode": "normal",
   "thinking": false,
   "working": false,
-  "tools": ["read", "bash", "grep", "find", "ls"],
-  "auto_compact": { "read": true, "bash": true, "grep": true, "find": true, "ls": true },
+  "tools": ["read", "write", "edit", "bash", "grep", "find", "ls"],
+  "auto_compact": { "read": true, "write": true, "edit": true, "bash": true, "grep": true, "find": true, "ls": true },
   "custom_tools": false
 }

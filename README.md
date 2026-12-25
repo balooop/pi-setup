@@ -50,8 +50,9 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 
 ## Daily use
 
-To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local. For an optional gold role label, map provider/model keys to short labels in `~/.pi/personal/model-roles.json` (for example `{"provider/model":"Daily"}`). Reload after edits. Project and model names use the primary text color. Context stays muted until 70% (warning) and 90% (error).
+To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local. For a gold footer label, map provider/model keys to words or relative cost tiers in `~/.pi/personal/model-roles.json` (for example `{"provider/model":"$$$"}`). The one-to-five dollar signs are manual estimates at your usual effort, not measured spend or quality scores. Reload after edits. Project and model names use the primary text color. Context stays muted until 70% (warning) and 90% (error).
 
+- Writes and edits start collapsed. **Ctrl+T** toggles Pi’s thinking display without leaving placeholder rows when hidden.
 - **Ctrl+O** toggles tool results, clipboard image paths and large pasted text together. Pi and Rex clipboard filenames collapse to image counts in user messages. For image previews, use `/files` or Quick Look. Pi marks pastes over 10 lines or 1,000 characters; the last 100 marked drafts fold in memory until reload. Saved messages and model input are unchanged. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
 - **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+L** uses macOS Quick Look.
 - `/skim` or **Ctrl+Shift+R** opens a read-only view of the current branch. ↑/↓ jump messages, ←/→ page, Space toggles fenced code, Esc returns. Outside Skim, Ctrl+Shift+K/J jump between marked messages and Ctrl+Left/Right move by word.

@@ -30,6 +30,7 @@ function setup(t) {
     getContextUsage: () => ({percent: view.percent}),
     ui: {
       theme, setWidget() {}, getToolsExpanded: () => view.expanded,
+      setHiddenThinkingLabel(label) {view.hiddenLabel = label;},
       setEditorComponent(factory) {
         const keys = {matches: (data, action) => (action === 'app.tools.expand' && data === '\x0f') || (action === 'tui.input.submit' && data === '\r')};
         view.editor = factory({terminal: {rows: 24}, requestRender() {}, invalidate() {view.invalidations++;}}, {borderColor: s => s}, keys);
@@ -42,6 +43,7 @@ function setup(t) {
       },
     },
   });
+  assert.equal(view.hiddenLabel, '');
   return view;
 }
 
