@@ -27,6 +27,15 @@ function fixture(t, legacy=false) {
   return {get,set,sync};
 }
 
+test('collapse codemode without taking over questionnaire or subagent rows', () => {
+  const config = JSON.parse(readFileSync(source('compact-tools.json'), 'utf8'));
+  assert.equal(config.custom_tools.enabled, true);
+  assert.equal(config.auto_compact.codemode, true);
+  assert.equal(config.custom_tools.auto_compact, false);
+  assert.ok(!config.custom_tools.exclude.includes('codemode'));
+  for (const tool of ['subagent', 'questionnaire']) assert.ok(config.custom_tools.exclude.includes(tool));
+});
+
 test('dry run, local model budget, backup, preservation and idempotence',t=>{
   const {get,sync}=fixture(t);
   const original=get('settings.json');

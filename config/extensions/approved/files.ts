@@ -1,5 +1,7 @@
 /**
  * Files Extension
+ * Adapted from Armin Ronacher’s agent-stuff (Apache-2.0).
+ * Modified here to move Quick Look to Ctrl+Shift+L.
  *
  * /files command lists files in the current git tree (plus session-referenced files)
  * and offers quick actions like reveal, open, edit, or diff.

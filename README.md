@@ -1,6 +1,10 @@
-# Pi in Rex
+# pi-setup
 
-This is the source of truth for my personal Pi profile. Borderless input with a gold rail, a matching footer, compact tool calls, interactive questions and a small live subagent roster. The original Pi welcome stays. Rex is optional. No `pi-config` checkout is needed.
+I use [Pi](https://github.com/earendil-works/pi) for coding in the terminal. I wanted to see the conversation without scrolling through every file read, script and diff. This is the profile I use, with optional matching themes for Rex.
+
+- **Read the conversation.** File and shell calls start collapsed. Press Ctrl+O for the details or use `/skim` to jump between messages.
+- **See what’s running.** The footer shows the model, effort and context usage. The roster shows active subagents. The editor has a gold input rail instead of a border.
+- **Keep settings portable.** Install into a separate profile and preview updates before applying them. Credentials, providers, sessions and memory stay on your machine.
 
 Tested on macOS. For Linux, use the same Node scripts and set `PI_CODING_AGENT_DIR` in your shell profile. Quick Look is macOS-only. Linux and Windows have not been verified.
 
@@ -8,9 +12,11 @@ Tested on macOS. For Linux, use the same Node scripts and set `PI_CODING_AGENT_D
 
 Use Node.js 22.19+ with npm. The current UI and sync tests pass with Node 24.24.0 and [Pi](https://github.com/earendil-works/pi) 1.11.0. If Pi isn't installed, use `npm install -g @earendil-works/pi-coding-agent@1.11.0`. Check `pi --version` before continuing.
 
-From the root of this checkout:
+Review the settings and extensions before running the installer.
 
 ```sh
+git clone https://github.com/balooop/pi-setup.git
+cd pi-setup
 node install.mjs
 cd ~
 pi --agent-dir "$HOME/.pi/personal"
@@ -52,6 +58,7 @@ Check `/mcp` in the personal session. Keep credentials, OAuth state and server c
 
 To replace `USER` in the transcript, put your first name in `~/.pi/personal/display-name.txt` and run `/reload`. This file stays local. For a gold footer label, map provider/model keys to words or relative cost tiers in `~/.pi/personal/model-roles.json` (for example `{"provider/model":"$$$"}`). The one-to-five dollar signs are manual estimates at your usual effort, not measured spend or quality scores. Reload after edits. Project and model names use the primary text color. Context stays muted until 70% (warning) and 90% (error).
 
+- If you enable codemode (`pi --tools +codemode`), completed scripts show a compact summary of nested calls when Pi provides them. Questionnaire and subagent controls keep their own renderers.
 - Writes and edits start collapsed. **Ctrl+T** toggles Pi’s thinking display without leaving placeholder rows when hidden.
 - **Ctrl+O** toggles tool results, clipboard image paths and large pasted text together. Pi and Rex clipboard filenames collapse to image counts in user messages. For image previews, use `/files` or Quick Look. Pi marks pastes over 10 lines or 1,000 characters; the last 100 marked drafts fold in memory until reload. Saved messages and model input are unchanged. **Esc Esc** opens the session tree. **Ctrl+Shift+F** searches the transcript.
 - **/files** or **Ctrl+Shift+O** browses referenced files. **Ctrl+Shift+L** uses macOS Quick Look.
@@ -85,7 +92,13 @@ Run sync after adding models to your local `models.json`. Every listed model wit
 
 Run `node --test tests/*.test.mjs` (Node 24 or later). UI tests use the managed Pi installation or npm global install; set PI_NODE_MODULES to the directory containing @earendil-works for another layout. Remove the shell stanza and start a fresh shell to revert the default. To troubleshoot: `pi --agent-dir ~/.pi/personal --no-extensions --no-mcp --no-approve`.
 
-## Sources
+### Upgrading Pi
+
+The Pi CLI is installed separately. Before updating your daily profile, run `node --test tests/*.test.mjs` against the new Pi version, then try the profile in a separate terminal. Check the editor and footer at a narrow width, expand a tool with Ctrl+O, and open and close `/skim`. These integrations depend on Pi’s terminal APIs. Updating Pi alone does not change the extension packages pinned here.
+
+## License and sources
+
+My code is [MIT licensed](LICENSE). The third-party files below retain their original licenses.
 
 - [`pi-compact-tools`](https://github.com/nedleeds/pi-compact-tools) 0.18.0, [`pi-subagents`](https://github.com/nicobailon/pi-subagents) 0.90.0 and [`pi-web-access`](https://github.com/nicobailon/pi-web-access) 0.49.0 are pinned. Only the needed package resources are enabled.
 - `boxed.ts` and `roster.ts` use Pi's rendering APIs and the subagent status event bus. `questionnaire.ts` adapts [Pi's bundled example](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/examples/extensions/questionnaire.ts). See [MIT notices](licenses/MIT-notices.txt).
